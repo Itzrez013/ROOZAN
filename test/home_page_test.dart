@@ -28,6 +28,13 @@ void main() {
     expect(find.text('Read 20 pages'), findsOneWidget);
     expect(find.text('Remember to take a break'), findsNothing);
     expect(find.text('2 tasks left'), findsOneWidget);
+    final firstTaskTop = tester.getTopLeft(
+      find.text('Finish Flutter onboarding'),
+    );
+    final eventTop = tester.getTopLeft(find.text('Team meeting'));
+    final secondTaskTop = tester.getTopLeft(find.text('Read 20 pages'));
+    expect(firstTaskTop.dy, lessThan(eventTop.dy));
+    expect(eventTop.dy, lessThan(secondTaskTop.dy));
 
     final firstTask = find.byTooltip('Mark task complete').first;
     await tester.tap(firstTask);
@@ -57,20 +64,52 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(EmptySchedule), findsOneWidget);
-    expect(
-      find.text(
-        '${_weekdayName(emptyDate.weekday)}, ${_monthName(emptyDate.month)} ${emptyDate.day}',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text(_formattedDate(emptyDate)), findsOneWidget);
 
     await tester.tap(find.byTooltip('Next week'));
     await tester.pumpAndSettle();
     expect(find.byType(EmptySchedule), findsOneWidget);
+    expect(
+      find.text(_formattedDate(emptyDate.add(const Duration(days: 7)))),
+      findsOneWidget,
+    );
     await tester.tap(find.byTooltip('Previous week'));
     await tester.pumpAndSettle();
     expect(find.byType(EmptySchedule), findsOneWidget);
+    expect(find.text(_formattedDate(emptyDate)), findsOneWidget);
   });
+
+  testWidgets(
+    'shows add-item choices and placeholder feedback on compact size',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: HomePage(isDarkMode: false, onThemeModeChanged: (_) {}),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byKey(const ValueKey('add-item-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Add to your schedule'), findsOneWidget);
+      expect(find.text('Task'), findsOneWidget);
+      expect(find.text('Event'), findsOneWidget);
+      expect(find.text('Note'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Note'));
+      await tester.pumpAndSettle();
+      expect(find.text('Note creation is coming soon.'), findsOneWidget);
+    },
+  );
 }
 
 String _weekdayName(int weekday) => const [
@@ -82,6 +121,9 @@ String _weekdayName(int weekday) => const [
   'Saturday',
   'Sunday',
 ][weekday - 1];
+
+String _formattedDate(DateTime date) =>
+    '${_weekdayName(date.weekday)}, ${_monthName(date.month)} ${date.day}';
 
 String _monthName(int month) => const [
   'January',

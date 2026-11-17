@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../core/storage/app_preferences.dart';
 import '../data/mock_schedule_items.dart';
 import '../models/schedule_item.dart';
+import '../widgets/add_item_bottom_sheet.dart';
+import '../widgets/add_item_button.dart';
 import '../widgets/home_header.dart';
 import '../widgets/schedule_list.dart';
 import '../widgets/today_section_header.dart';
@@ -51,6 +53,7 @@ class _HomePageState extends State<HomePage> {
         .length;
 
     return Scaffold(
+      floatingActionButton: AddItemButton(onPressed: _showAddItemSheet),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
@@ -108,4 +111,30 @@ class _HomePageState extends State<HomePage> {
       first.year == second.year &&
       first.month == second.month &&
       first.day == second.day;
+
+  Future<void> _showAddItemSheet() {
+    return showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: false,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) =>
+          AddItemBottomSheet(onItemSelected: _showCreationPlaceholder),
+    );
+  }
+
+  void _showCreationPlaceholder(ScheduleItemType type) {
+    Navigator.of(context).pop();
+    final label = switch (type) {
+      ScheduleItemType.task => 'Task',
+      ScheduleItemType.event => 'Event',
+      ScheduleItemType.note => 'Note',
+    };
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('$label creation is coming soon.')));
+  }
 }
