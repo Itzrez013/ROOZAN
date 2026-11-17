@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'core/theme/app_theme.dart';
 import 'core/storage/app_preferences.dart';
+import 'features/home/pages/home_page.dart';
 import 'features/onboarding/onboarding_screen.dart';
 
 void main() async {
@@ -20,12 +21,20 @@ class RoozanApp extends StatefulWidget {
 
 class _RoozanAppState extends State<RoozanApp> {
   bool _onboardingCompleted = AppPreferences.onboardingCompleted;
+  bool _isDarkMode = AppPreferences.isDarkMode;
 
   Future<void> _completeOnboarding(String userName) async {
     await AppPreferences.setUserName(userName);
     await AppPreferences.setOnboardingCompleted(true);
     if (mounted) {
       setState(() => _onboardingCompleted = true);
+    }
+  }
+
+  Future<void> _setDarkMode(bool value) async {
+    await AppPreferences.setDarkMode(value);
+    if (mounted) {
+      setState(() => _isDarkMode = value);
     }
   }
 
@@ -38,24 +47,11 @@ class _RoozanAppState extends State<RoozanApp> {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
 
-      themeMode: ThemeMode.dark,
+      themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
 
       home: _onboardingCompleted
-          ? const _HomeScreen()
+          ? HomePage(isDarkMode: _isDarkMode, onThemeModeChanged: _setDarkMode)
           : OnboardingScreen(onComplete: _completeOnboarding),
-    );
-  }
-}
-
-class _HomeScreen extends StatelessWidget {
-  const _HomeScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: Text('به روزان خوش آمدید، ${AppPreferences.userName}!'),
-      ),
     );
   }
 }
