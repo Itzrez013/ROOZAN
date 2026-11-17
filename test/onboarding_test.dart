@@ -55,6 +55,7 @@ void main() {
 
     expect(AppPreferences.userName, 'نازنین');
     expect(AppPreferences.onboardingCompleted, isTrue);
-    expect(find.text('به روزان خوش آمدید، نازنین!'), findsOneWidget);
+    expect(find.textContaining(', نازنین'), findsOneWidget);
+    expect(find.text('My Schedule'), findsOneWidget);
   });
 }

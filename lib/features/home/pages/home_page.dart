@@ -4,6 +4,8 @@ import '../../../core/storage/app_preferences.dart';
 import '../data/mock_schedule_items.dart';
 import '../models/schedule_item.dart';
 import '../widgets/home_header.dart';
+import '../widgets/schedule_list.dart';
+import '../widgets/today_section_header.dart';
 import '../widgets/week_calendar.dart';
 
 class HomePage extends StatefulWidget {
@@ -33,6 +35,21 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final selectedItems =
+        _scheduleItems
+            .where(
+              (item) =>
+                  item.type != ScheduleItemType.note &&
+                  _sameDay(item.startsAt, _selectedDate),
+            )
+            .toList()
+          ..sort((first, second) => first.startsAt.compareTo(second.startsAt));
+    final remainingTaskCount = selectedItems
+        .where(
+          (item) => item.type == ScheduleItemType.task && !item.isCompleted,
+        )
+        .length;
+
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -53,27 +70,14 @@ class _HomePageState extends State<HomePage> {
                 onPreviousWeek: () => _changeWeek(-1),
                 onNextWeek: () => _changeWeek(1),
               ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Text(
-                      "Today's Tasks",
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                  ),
-                  Text(
-                    '${_selectedDate.month}/${_selectedDate.day}/${_selectedDate.year}',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+              TodaySectionHeader(
+                selectedDate: _selectedDate,
+                remainingTaskCount: remainingTaskCount,
               ),
-              const SizedBox(height: 12),
-              Text(
-                'Your selected day will appear here.',
-                style: Theme.of(context).textTheme.bodyMedium,
+              const SizedBox(height: 16),
+              ScheduleList(
+                items: selectedItems,
+                onTaskCompletionChanged: _setTaskCompletion,
               ),
             ],
           ),
@@ -87,4 +91,21 @@ class _HomePageState extends State<HomePage> {
       _selectedDate = _selectedDate.add(Duration(days: 7 * weeks));
     });
   }
+
+  void _setTaskCompletion(String itemId, bool isCompleted) {
+    final index = _scheduleItems.indexWhere((item) => item.id == itemId);
+    if (index < 0) {
+      return;
+    }
+    setState(() {
+      _scheduleItems[index] = _scheduleItems[index].copyWith(
+        isCompleted: isCompleted,
+      );
+    });
+  }
+
+  bool _sameDay(DateTime first, DateTime second) =>
+      first.year == second.year &&
+      first.month == second.month &&
+      first.day == second.day;
 }

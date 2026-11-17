@@ -22,6 +22,7 @@ class WeekDayItem extends StatelessWidget {
     final foregroundColor = isSelected ? colors.onPrimary : colors.onSurface;
 
     return Semantics(
+      key: ValueKey('calendar-day-${date.year}-${date.month}-${date.day}'),
       button: true,
       selected: isSelected,
       label: '${_weekdays[date.weekday - 1]} ${date.day}',
